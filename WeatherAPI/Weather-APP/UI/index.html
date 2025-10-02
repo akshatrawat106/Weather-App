@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weather Forecast</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 40px 20px;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 1200px;
+        }
+
+        .search-area {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 50px;
+            flex-wrap: wrap;
+        }
+
+        #cityInput, #daysInput, #searchBtn {
+            border: none;
+            outline: none;
+            border-radius: 20px;
+            font-size: 1rem;
+            font-family: inherit;
+        }
+
+        #cityInput {
+            padding: 18px 30px;
+            width: 100%;
+            max-width: 350px;
+            background: rgba(255, 255, 255, 0.95);
+            color: #333;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+
+        #cityInput:focus {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.25);
+        }
+
+        #cityInput::placeholder {
+            color: #999;
+        }
+
+        #daysInput {
+            padding: 18px 25px;
+            width: 110px;
+            background: rgba(255, 255, 255, 0.95);
+            color: #333;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            transition: all 0.3s ease;
+            text-align: center;
+            font-weight: 500;
+        }
+
+        #daysInput:focus {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.25);
+        }
+
+        #searchBtn {
+            width: 60px;
+            height: 60px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(255, 255, 255, 0.95);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            transition: all 0.3s ease;
+            color: #667eea;
+        }
+
+        #searchBtn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        #searchBtn:active {
+            transform: translateY(-1px);
+        }
+
+        #searchBtn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .weather-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 25px;
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .weather-card {
+            border-radius: 30px;
+            padding: 35px 25px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            min-height: 220px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.25);
+            transition: all 0.3s ease;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            backdrop-filter: blur(10px);
+        }
+
+        .weather-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 30px;
+            pointer-events: none;
+        }
+
+        .weather-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 20px 45px rgba(0, 0, 0, 0.35);
+        }
+
+        .weather-card .day {
+            color: white;
+            font-size: 1.1rem;
+            font-weight: 700;
+            margin-bottom: 5px;
+            opacity: 0.95;
+            z-index: 1;
+            letter-spacing: 0.5px;
+        }
+
+        .weather-icon {
+            width: 100px;
+            height: 100px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 15px 0;
+            z-index: 1;
+        }
+
+        .weather-icon svg {
+            width: 100%;
+            height: 100%;
+            filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.15));
+        }
+
+        .temperature {
+            color: white;
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-top: 10px;
+            z-index: 1;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+        }
+
+        /* Enhanced weather card gradients matching reference */
+        .card-sunny { 
+            background: linear-gradient(135deg, #56CCF2 0%, #2F80ED 100%);
+        }
+        
+        .card-partly-cloudy {
+            background: linear-gradient(135deg, #A8D5E2 0%, #6BB6D6 100%);
+        }
+        
+        .card-cloudy { 
+            background: linear-gradient(135deg, #5DADE2 0%, #3498DB 100%);
+        }
+        
+        .card-rainy { 
+            background: linear-gradient(135deg, #3498DB 0%, #2874A6 100%);
+        }
+        
+        .card-thunderstorm { 
+            background: linear-gradient(135deg, #5F72BD 0%, #3D4B8F 100%);
+        }
+        
+        .card-snowy {
+            background: linear-gradient(135deg, #6C7A89 0%, #434A54 100%);
+        }
+        
+        .card-night-clear {
+            background: linear-gradient(135deg, #5B4A9F 0%, #3E2F6E 100%);
+        }
+        
+        .card-night-cloudy {
+            background: linear-gradient(135deg, #6B5B95 0%, #4A3D73 100%);
+        }
+
+        /* Enhanced animations */
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-8px); }
+        }
+
+        @keyframes rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        @keyframes glow {
+            0%, 100% { filter: drop-shadow(0 0 15px rgba(255, 235, 59, 0.7)); }
+            50% { filter: drop-shadow(0 0 25px rgba(255, 235, 59, 1)); }
+        }
+
+        @keyframes rainDrop {
+            0% { transform: translateY(-15px); opacity: 0; }
+            50% { opacity: 1; }
+            100% { transform: translateY(15px); opacity: 0; }
+        }
+
+        @keyframes snowFall {
+            0% { transform: translateY(-15px) rotate(0deg); opacity: 0; }
+            50% { opacity: 1; }
+            100% { transform: translateY(15px) rotate(360deg); opacity: 0; }
+        }
+
+        @keyframes lightning {
+            0%, 45%, 55%, 100% { opacity: 0; }
+            50% { opacity: 1; }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .initial-prompt, .loading-state, .error-state {
+            grid-column: 1 / -1;
+            text-align: center;
+            padding: 50px;
+            color: white;
+            font-size: 1.4rem;
+            font-weight: 600;
+        }
+
+        .loading-state {
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        .error-state {
+            color: #ff6b6b;
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 20px;
+            backdrop-filter: blur(10px);
+        }
+
+        @media (max-width: 768px) {
+            .weather-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 20px;
+            }
+            
+            .weather-card {
+                min-height: 200px;
+                padding: 30px 20px;
+            }
+            
+            .weather-icon {
+                width: 85px;
+                height: 85px;
+            }
+            
+            .temperature {
+                font-size: 2.2rem;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .weather-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <header class="search-area">
+            <input type="text" id="cityInput" placeholder="Enter City Name...">
+            <input type="number" id="daysInput" placeholder="Days" min="1" max="7" value="5">
+            <button id="searchBtn" aria-label="Search">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
+                    <path fill="currentColor" d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 1 0-.7.7l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/>
+                </svg>
+            </button>
+        </header>
+        
+        <main id="weatherContainer" class="weather-grid">
+            <div class="initial-prompt">
+                <h2>🌤️ Search for a city to see the forecast</h2>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        const cityInput = document.getElementById("cityInput");
+        const daysInput = document.getElementById("daysInput");
+        const searchBtn = document.getElementById("searchBtn");
+        const weatherContainer = document.getElementById("weatherContainer");
+
+        // Enhanced weather icons matching reference design
+        const weatherIcons = {
+            "Sunny": `<svg viewBox="0 0 100 100">
+                <defs>
+                    <radialGradient id="sunGrad" cx="50%" cy="50%" r="50%">
+                        <stop offset="0%" style="stop-color:#FFF176;stop-opacity:1" />
+                        <stop offset="100%" style="stop-color:#FFA726;stop-opacity:1" />
+                    </radialGradient>
+                </defs>
+                <circle cx="50" cy="50" r="28" fill="url(#sunGrad)" style="animation: rotate 20s linear infinite, glow 2s ease-in-out infinite; transform-origin: center;"/>
+                <g stroke="#FFF176" stroke-width="3" stroke-linecap="round">
+                    <line x1="50" y1="10" x2="50" y2="20" />
+                    <line x1="50" y1="80" x2="50" y2="90" />
+                    <line x1="10" y1="50" x2="20" y2="50" />
+                    <line x1="80" y1="50" x2="90" y2="50" />
+                    <line x1="20" y1="20" x2="27" y2="27" />
+                    <line x1="73" y1="73" x2="80" y2="80" />
+                    <line x1="20" y1="80" x2="27" y2="73" />
+                    <line x1="73" y1="27" x2="80" y2="20" />
+                </g>
+            </svg>`,
+            
+            "PartlyCloudy": `<svg viewBox="0 0 100 100">
+                <defs>
+                    <radialGradient id="partlySunGrad" cx="50%" cy="50%" r="50%">
+                        <stop offset="0%" style="stop-color:#FFF176;stop-opacity:1" />
+                        <stop offset="100%" style="stop-color:#FFA726;stop-opacity:1" />
+                    </radialGradient>
+                </defs>
+                <g transform="translate(-5, -5)">
+                    <circle cx="40" cy="40" r="18" fill="url(#partlySunGrad)" style="animation: glow 2s ease-in-out infinite;"/>
+                </g>
+                <path d="M 65 55 Q 58 48 50 48 Q 42 48 38 52 Q 34 48 28 48 Q 20 48 15 55 Q 12 58 12 62 Q 12 68 17 72 L 73 72 Q 78 68 78 62 Q 78 58 75 55 Q 70 48 62 48 Q 58 48 55 52 Q 52 48 48 48" 
+                      fill="white" opacity="0.95" style="animation: float 3s ease-in-out infinite;"/>
+            </svg>`,
+            
+            "Cloudy": `<svg viewBox="0 0 100 100">
+                <g transform="translate(0, 10)">
+                    <ellipse cx="35" cy="45" rx="20" ry="18" fill="white" opacity="0.9"/>
+                    <ellipse cx="50" cy="40" rx="24" ry="20" fill="white" opacity="0.95"/>
+                    <ellipse cx="65" cy="45" rx="20" ry="18" fill="white" opacity="0.9"/>
+                    <rect x="20" y="45" width="55" height="20" fill="white" opacity="0.95"/>
+                </g>
+            </svg>`,
+            
+            "Rainy": `<svg viewBox="0 0 100 100">
+                <g transform="translate(0, 0)">
+                    <ellipse cx="35" cy="35" rx="18" ry="16" fill="white" opacity="0.9"/>
+                    <ellipse cx="50" cy="30" rx="22" ry="18" fill="white" opacity="0.95"/>
+                    <ellipse cx="65" cy="35" rx="18" ry="16" fill="white" opacity="0.9"/>
+                    <rect x="22" y="35" width="53" height="18" fill="white" opacity="0.95"/>
+                </g>
+                <g>
+                    <ellipse cx="30" cy="70" rx="3" ry="5" fill="#4FC3F7" style="animation: rainDrop 1s ease-in infinite;"/>
+                    <ellipse cx="45" cy="70" rx="3" ry="5" fill="#4FC3F7" style="animation: rainDrop 1s ease-in infinite; animation-delay: 0.3s;"/>
+                    <ellipse cx="60" cy="70" rx="3" ry="5" fill="#4FC3F7" style="animation: rainDrop 1s ease-in infinite; animation-delay: 0.6s;"/>
+                    <ellipse cx="70" cy="70" rx="3" ry="5" fill="#4FC3F7" style="animation: rainDrop 1s ease-in infinite; animation-delay: 0.4s;"/>
+                </g>
+            </svg>`,
+            
+            "Thunderstorm": `<svg viewBox="0 0 100 100">
+                <g transform="translate(0, 0)">
+                    <ellipse cx="35" cy="35" rx="18" ry="16" fill="#78909C" opacity="0.9"/>
+                    <ellipse cx="50" cy="30" rx="22" ry="18" fill="#78909C" opacity="0.95"/>
+                    <ellipse cx="65" cy="35" rx="18" ry="16" fill="#78909C" opacity="0.9"/>
+                    <rect x="22" y="35" width="53" height="18" fill="#78909C" opacity="0.95"/>
+                </g>
+                <polygon points="48,55 55,55 47,72 52,72 42,88 46,68 40,68" fill="#FFD54F" style="animation: lightning 2s ease-in-out infinite;"/>
+                <ellipse cx="60" cy="70" rx="3" ry="5" fill="#4FC3F7" opacity="0.7" style="animation: rainDrop 0.8s ease-in infinite;"/>
+            </svg>`,
+            
+            "Snowy": `<svg viewBox="0 0 100 100">
+                <g transform="translate(0, 0)">
+                    <ellipse cx="35" cy="35" rx="18" ry="16" fill="white" opacity="0.9"/>
+                    <ellipse cx="50" cy="30" rx="22" ry="18" fill="white" opacity="0.95"/>
+                    <ellipse cx="65" cy="35" rx="18" ry="16" fill="white" opacity="0.9"/>
+                    <rect x="22" y="35" width="53" height="18" fill="white" opacity="0.95"/>
+                </g>
+                <g>
+                    <circle cx="30" cy="68" r="4" fill="#E1F5FE" style="animation: snowFall 2s ease-in infinite;"/>
+                    <circle cx="45" cy="68" r="4" fill="#E1F5FE" style="animation: snowFall 2s ease-in infinite; animation-delay: 0.5s;"/>
+                    <circle cx="60" cy="68" r="4" fill="#E1F5FE" style="animation: snowFall 2s ease-in infinite; animation-delay: 1s;"/>
+                    <circle cx="70" cy="68" r="4" fill="#E1F5FE" style="animation: snowFall 2s ease-in infinite; animation-delay: 0.7s;"/>
+                </g>
+            </svg>`,
+            
+            "NightClear": `<svg viewBox="0 0 100 100">
+                <defs>
+                    <radialGradient id="moonGrad" cx="50%" cy="50%" r="50%">
+                        <stop offset="0%" style="stop-color:#FFF9C4;stop-opacity:1" />
+                        <stop offset="100%" style="stop-color:#FFF59D;stop-opacity:1" />
+                    </radialGradient>
+                </defs>
+                <circle cx="50" cy="50" r="28" fill="url(#moonGrad)"/>
+                <circle cx="60" cy="45" r="25" fill="#5B4A9F"/>
+                <circle cx="35" cy="25" r="2" fill="white" opacity="0.8"/>
+                <circle cx="70" cy="30" r="2" fill="white" opacity="0.8"/>
+                <circle cx="25" cy="65" r="2" fill="white" opacity="0.8"/>
+                <circle cx="75" cy="70" r="2" fill="white" opacity="0.8"/>
+            </svg>`,
+            
+            "NightCloudy": `<svg viewBox="0 0 100 100">
+                <defs>
+                    <radialGradient id="nightMoonGrad" cx="50%" cy="50%" r="50%">
+                        <stop offset="0%" style="stop-color:#FFF9C4;stop-opacity:1" />
+                        <stop offset="100%" style="stop-color:#FFF59D;stop-opacity:1" />
+                    </radialGradient>
+                </defs>
+                <g transform="translate(-10, -10)">
+                    <circle cx="40" cy="40" r="18" fill="url(#nightMoonGrad)"/>
+                    <circle cx="50" cy="35" r="16" fill="#5B4A9F"/>
+                </g>
+                <g transform="translate(0, 15)">
+                    <ellipse cx="40" cy="50" rx="18" ry="16" fill="white" opacity="0.7"/>
+                    <ellipse cx="55" cy="45" rx="22" ry="18" fill="white" opacity="0.75"/>
+                    <ellipse cx="70" cy="50" rx="18" ry="16" fill="white" opacity="0.7"/>
+                    <rect x="27" y="50" width="53" height="18" fill="white" opacity="0.75"/>
+                </g>
+            </svg>`
+        };
+
+        function getIconSVG(condition, isNight = false) {
+            const lowerCase = condition.toLowerCase();
+            
+            if (isNight) {
+                if (lowerCase.includes("clear")) return weatherIcons["NightClear"];
+                if (lowerCase.includes("cloud")) return weatherIcons["NightCloudy"];
+            }
+            
+            if (lowerCase.includes("thunder")) return weatherIcons["Thunderstorm"];
+            if (lowerCase.includes("rain") || lowerCase.includes("drizzle")) return weatherIcons["Rainy"];
+            if (lowerCase.includes("snow") || lowerCase.includes("sleet")) return weatherIcons["Snowy"];
+            if (lowerCase.includes("partly") || lowerCase.includes("few")) return weatherIcons["PartlyCloudy"];
+            if (lowerCase.includes("cloud") || lowerCase.includes("overcast")) return weatherIcons["Cloudy"];
+            if (lowerCase.includes("clear") || lowerCase.includes("sunny")) return weatherIcons["Sunny"];
+            
+            return weatherIcons["Cloudy"];
+        }
+
+        function getCardClass(condition, isNight = false) {
+            const lowerCase = condition.toLowerCase();
+            
+            if (isNight) {
+                if (lowerCase.includes("cloud")) return "card-night-cloudy";
+                return "card-night-clear";
+            }
+            
+            if (lowerCase.includes("thunder")) return "card-thunderstorm";
+            if (lowerCase.includes("rain") || lowerCase.includes("drizzle")) return "card-rainy";
+            if (lowerCase.includes("snow") || lowerCase.includes("sleet")) return "card-snowy";
+            if (lowerCase.includes("partly") || lowerCase.includes("few")) return "card-partly-cloudy";
+            if (lowerCase.includes("cloud") || lowerCase.includes("overcast")) return "card-cloudy";
+            if (lowerCase.includes("clear") || lowerCase.includes("sunny")) return "card-sunny";
+            
+            return "card-cloudy";
+        }
+
+        function displayWeather(data) {
+            weatherContainer.innerHTML = "";
+
+            if (!data.daytemp || data.daytemp.length === 0) {
+                weatherContainer.innerHTML = `<div class="error-state">No forecast data available</div>`;
+                return;
+            }
+
+            data.daytemp.forEach((dayData, index) => {
+                const date = new Date(dayData.date);
+                const dayName = date.toLocaleDateString('en-US', { weekday: 'long' }).toUpperCase().substring(0, 3);
+                
+                const condition = data.weatherResponse.condition || "Cloudy";
+                const isNight = false; // You can add logic to determine night time
+                const iconSVG = getIconSVG(condition, isNight);
+                const cardClass = getCardClass(condition, isNight);
+
+                const card = document.createElement("div");
+                card.classList.add("weather-card", cardClass);
+                
+                card.innerHTML = `
+                    <div class="day">${dayName}</div>
+                    <div class="weather-icon">${iconSVG}</div>
+                    <div class="temperature">${Math.round(dayData.max_temp)}°</div>
+                `;
+
+                card.style.animation = `fadeIn 0.6s ease-out ${index * 0.1}s forwards`;
+                card.style.opacity = '0';
+                
+                weatherContainer.appendChild(card);
+            });
+        }
+
+        async function getWeather(city, days) {
+            weatherContainer.innerHTML = `<div class="loading-state">🔍 Loading weather data...</div>`;
+            searchBtn.disabled = true;
+
+            try {
+                const url = `http://localhost:8080/weather/forecast?city=${encodeURIComponent(city)}&days=${days}`;
+                const response = await fetch(url);
+
+                if (!response.ok) throw new Error(`City not found or server error.`);
+                
+                const data = await response.json();
+                if (!data || !data.daytemp || data.daytemp.length === 0) {
+                    throw new Error("No forecast data available.");
+                }
+                
+                displayWeather(data);
+
+            } catch (error) {
+                weatherContainer.innerHTML = `<div class="error-state">❌ ${error.message}</div>`;
+            } finally {
+                searchBtn.disabled = false;
+            }
+        }
+
+        searchBtn.addEventListener("click", () => {
+            const city = cityInput.value.trim();
+            const days = parseInt(daysInput.value) || 5;
+
+            if (!city) {
+                weatherContainer.innerHTML = `<div class="error-state">⚠️ Please enter a city name</div>`;
+                return;
+            }
+
+            if (days < 1 || days > 7) {
+                weatherContainer.innerHTML = `<div class="error-state">⚠️ Please enter days between 1 and 7</div>`;
+                return;
+            }
+
+            getWeather(city, days);
+        });
+
+        cityInput.addEventListener("keypress", (e) => {
+            if (e.key === "Enter") searchBtn.click();
+        });
+
+        daysInput.addEventListener("keypress", (e) => {
+            if (e.key === "Enter") searchBtn.click();
+        });
+    </script>
+</body>
+</html>
